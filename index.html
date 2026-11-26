@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10131d">
+<title>فیلم‌خانه فارسی</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:dark;--bg:#0b0e16;--panel:#151a27;--panel2:#1c2333;--line:#2b3448;--txt:#f4f5fb;--muted:#a7b0c4;--accent:#8b7cff;--red:#ff647c;--green:#52d6a0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% -10%,#25234a 0,transparent 35%),var(--bg);color:var(--txt);font-family:Tahoma,Arial,sans-serif}
+header{padding:22px max(18px,calc((100vw - 1120px)/2));border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-size:23px;font-weight:800}.brand span{color:var(--accent)}.sub{color:var(--muted);font-size:12px;margin-top:6px}
+main{max-width:1120px;margin:22px auto;padding:0 16px}.toolbar,.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:16px;margin-bottom:16px}
+h2{font-size:17px;margin:0 0 14px}label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px}
+input,select{width:100%;background:#0e1320;border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:12px;font:inherit;min-width:0}
+button,.filebtn{border:0;border-radius:10px;padding:11px 15px;background:var(--accent);color:white;font:inherit;font-size:13px;cursor:pointer}
+button.secondary,.filebtn{background:var(--panel2);border:1px solid var(--line)}button.danger{background:#492331;color:#ffc4ce}button:disabled{opacity:.5;cursor:wait}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.movie{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:0}
+.poster{height:116px;background:linear-gradient(135deg,#262c47,#171b2a);display:flex;align-items:center;justify-content:center;color:#c7c3ff;font-size:34px}
+.moviebody{padding:12px}.movie h3{font-size:14px;margin:0 0 7px;overflow-wrap:anywhere}.meta{font-size:11px;color:var(--muted);margin-bottom:11px;overflow-wrap:anywhere}
+.actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{padding:8px 10px;font-size:11px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.formrow{display:flex;gap:9px;align-items:end}.formrow>div{flex:1;min-width:0}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.pill{background:var(--panel2);border:1px solid var(--line);color:var(--muted);padding:8px 12px;border-radius:30px;cursor:pointer;font-size:12px}.pill.active{background:#39335f;color:#fff;border-color:#7668d8}
+.note{font-size:12px;color:var(--muted);line-height:1.9}.status{margin-top:10px;color:var(--green);font-size:12px;min-height:18px}.empty{text-align:center;color:var(--muted);padding:34px 10px;border:1px dashed var(--line);border-radius:14px}
+dialog{border:1px solid var(--line);border-radius:16px;background:#101522;color:var(--txt);width:min(760px,94vw);padding:18px}dialog::backdrop{background:#000b}
+video{width:100%;max-height:65vh;background:#000;border-radius:12px;margin:12px 0}
+footer{color:var(--muted);font-size:11px;text-align:center;padding:22px}
+.hidden{display:none!important}
+@media(max-width:600px){header{padding:17px}.row{grid-template-columns:1fr}.formrow{display:block}.formrow button{width:100%;margin-top:9px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.poster{height:92px}.moviebody{padding:9px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">🎬 فیلم‌خانه <span>فارسی</span></div><div class="sub">کتابخانه شخصی لینک فیلم و سریال</div></div><div class="actions"><button class="secondary" id="exportBtn">خروجی پشتیبان</button><label class="filebtn" for="importFile">ورود پشتیبان</label><input id="importFile" class="hidden" type="file" accept="application/json"></div></header>
+<main>
+<section class="panel">
+<h2>＋ افزودن فیلم یا لینک</h2>
+<div class="row">
+<div><label for="title">عنوان</label><input id="title" placeholder="مثلاً فیلم مورد علاقه من"></div>
+<div><label for="category">دسته‌بندی</label><select id="category"><option>فیلم</option><option>سریال</option><option>انیمیشن</option><option>مستند</option><option>سایر</option></select></div>
+</div>
+<div class="row">
+<div><label for="url">آدرس مستقیم ویدئو یا صفحه فیلم</label><input id="url" dir="ltr" placeholder="https://example.com/video.mp4"></div>
+<div><label for="group">مجموعه / فصل / توضیح (اختیاری)</label><input id="group" placeholder="مثلاً فصل ۱ - قسمت ۲"></div>
+</div>
+<div class="formrow"><div><label for="posterUrl">آدرس تصویر پوستر (اختیاری)</label><input id="posterUrl" dir="ltr" placeholder="https://example.com/poster.jpg"></div><button id="addBtn">افزودن به کتابخانه</button></div>
+<div class="status" id="addStatus"></div>
+</section>
+<section class="panel">
+<h2>⌕ پیدا کردن لینک‌ها از یک صفحه اینترنتی</h2>
+<label for="scanUrl">آدرس صفحه یا مسیر اینترنتی</label>
+<div class="formrow"><div><input id="scanUrl" dir="ltr" placeholder="https://example.com/movies"></div><button id="scanBtn">اسکن صفحه</button></div>
+<div class="note">برنامه تلاش می‌کند لینک‌های ویدئویی قابل مشاهده در صفحه را پیدا کند. اسکن فقط روی صفحات عمومی و قابل دسترس انجام می‌شود؛ محدودیت CORS، ورود کاربری، DRM و ضدربات ممکن است مانع استخراج شود. این ابزار قفل یا محدودیت دسترسی را دور نمی‌زند.</div>
+<div class="status" id="scanStatus"></div><div id="scanResults" class="hidden"></div>
+</section>
+<section class="toolbar">
+<div class="formrow"><div><label for="search">جست‌وجو در کتابخانه</label><input id="search" placeholder="نام فیلم، سریال یا فصل..."></div><div><label for="sort">مرتب‌سازی</label><select id="sort"><option value="new">جدیدترین</option><option value="az">نام (الفبا)</option><option value="cat">دسته‌بندی</option></select></div></div>
+<div class="pills" id="filters"><button class="pill active" data-cat="همه">همه</button><button class="pill" data-cat="فیلم">فیلم</button><button class="pill" data-cat="سریال">سریال</button><button class="pill" data-cat="انیمیشن">انیمیشن</button><button class="pill" data-cat="مستند">مستند</button><button class="pill" data-cat="سایر">سایر</button></div>
+<div class="note" id="count"></div>
+</section>
+<section id="library" class="grid"></section>
+</main>
+<footer>نسخه آزمایشی رایگان · اطلاعات روی همین دستگاه ذخیره می‌شود · برای انتقال بین دستگاه‌ها از پشتیبان استفاده کن.</footer>
+<dialog id="player"><h2 id="playerTitle">پخش ویدئو</h2><video id="video" controls playsinline></video><div class="note" id="playerInfo"></div><div class="actions"><button class="secondary" id="openExternal">باز کردن لینک در مرورگر</button><button id="closePlayer">بستن پخش‌کننده</button></div></dialog>
+<dialog id="editor"><h2>ویرایش اطلاعات</h2><input id="editId" type="hidden"><label>عنوان</label><input id="editTitle"><div class="row"><div><label>دسته‌بندی</label><select id="editCategory"><option>فیلم</option><option>سریال</option><option>انیمیشن</option><option>مستند</option><option>سایر</option></select></div><div><label>مجموعه / فصل / توضیح</label><input id="editGroup"></div></div><label>لینک پخش</label><input id="editUrl" dir="ltr"><label>آدرس پوستر</label><input id="editPoster" dir="ltr"><div class="actions" style="margin-top:14px"><button id="saveEdit">ذخیره تغییرات</button><button class="secondary" id="cancelEdit">انصراف</button></div></dialog>
+<script>
+const KEY='filmkhaneh-v1';let items=load(),activeCat='همه',lastPlayerUrl='';
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}}
+function save(){localStorage.setItem(KEY,JSON.stringify(items));render()}
+function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function validUrl(s){try{let u=new URL(s);return ['http:','https:'].includes(u.protocol)}catch{return false}}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+ let q=document.getElementById('search').value.trim().toLowerCase(),sort=document.getElementById('sort').value;
+ let arr=items.filter(x=>(activeCat==='همه'||x.category===activeCat)&&(`${x.title} ${x.group} ${x.url}`.toLowerCase().includes(q)));
+ if(sort==='az')arr.sort((a,b)=>a.title.localeCompare(b.title,'fa'));if(sort==='cat')arr.sort((a,b)=>a.category.localeCompare(b.category,'fa'));if(sort==='new')arr.sort((a,b)=>b.created-a.created);
+ document.getElementById('count').textContent=`${arr.length} مورد از ${items.length} مورد`;
+ let box=document.getElementById('library');
+ if(!arr.length){box.className='';box.innerHTML='<div class="empty">هنوز موردی پیدا نشد. از بخش بالا لینک فیلمت را اضافه کن.</div>';return}
+ box.className='grid';box.innerHTML=arr.map(x=>`<article class="movie"><div class="poster" ${x.poster?`style="background-image:linear-gradient(#10152233,#10152288),url('${esc(x.poster)}');background-size:cover;background-position:center"`:''}>${x.poster?'':'▶'}</div><div class="moviebody"><h3>${esc(x.title)}</h3><div class="meta">${esc(x.category)}${x.group?' · '+esc(x.group):''}</div><div class="actions"><button data-play="${x.id}">▶ پخش</button><button class="secondary" data-edit="${x.id}">ویرایش</button><button class="danger" data-del="${x.id}">حذف</button></div></div></article>`).join('');
+}
+document.getElementById('addBtn').onclick=()=>{let title=document.getElementById('title').value.trim(),url=document.getElementById('url').value.trim();if(!title||!validUrl(url)){document.getElementById('addStatus').textContent='عنوان و یک آدرس معتبر با http یا https وارد کن.';return}items.push({id:id(),title,url,category:document.getElementById('category').value,group:document.getElementById('group').value.trim(),poster:document.getElementById('posterUrl').value.trim(),created:Date.now()});save();['title','url','group','posterUrl'].forEach(k=>document.getElementById(k).value='');document.getElementById('addStatus').textContent='با موفقیت به کتابخانه اضافه شد.'};
+document.getElementById('library').onclick=e=>{let p=e.target.closest('[data-play]'),ed=e.target.closest('[data-edit]'),del=e.target.closest('[data-del]');if(p){let x=items.find(a=>a.id===p.dataset.play);play(x)}if(ed){let x=items.find(a=>a.id===ed.dataset.edit);['id','title','category','group','url','poster'].forEach(k=>document.getElementById('edit'+k[0].toUpperCase()+k.slice(1)).value=x[k]||'');document.getElementById('editor').showModal()}if(del){let x=items.find(a=>a.id===del.dataset.del);if(confirm(`«${x.title}» حذف شود؟`)){items=items.filter(a=>a.id!==x.id);save()}}};
+function play(x){lastPlayerUrl=x.url;document.getElementById('playerTitle').textContent=x.title;document.getElementById('playerInfo').textContent='اگر پخش آغاز نشد، ممکن است سایت از پخش مستقیم در مرورگر پشتیبانی نکند.';let v=document.getElementById('video');v.pause();v.removeAttribute('src');v.src=x.url;v.load();document.getElementById('player').showModal();v.play().catch(()=>{})}
+document.getElementById('closePlayer').onclick=()=>{document.getElementById('video').pause();document.getElementById('player').close()};
+document.getElementById('openExternal').onclick=()=>window.open(lastPlayerUrl,'_blank','noopener');
+document.getElementById('saveEdit').onclick=()=>{let x=items.find(a=>a.id===document.getElementById('editId').value),url=document.getElementById('editUrl').value.trim();if(!x||!validUrl(url)){alert('لینک معتبر وارد کن.');return}x.title=document.getElementById('editTitle').value.trim()||x.title;x.category=document.getElementById('editCategory').value;x.group=document.getElementById('editGroup').value.trim();x.url=url;x.poster=document.getElementById('editPoster').value.trim();save();document.getElementById('editor').close()};
+document.getElementById('cancelEdit').onclick=()=>document.getElementById('editor').close();
+document.getElementById('search').oninput=render;document.getElementById('sort').onchange=render;
+document.getElementById('filters').onclick=e=>{let b=e.target.closest('[data-cat]');if(!b)return;activeCat=b.dataset.cat;document.querySelectorAll('.pill').forEach(x=>x.classList.toggle('active',x===b));render()};
+document.getElementById('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(items,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='filmkhaneh-backup.json';a.click();URL.revokeObjectURL(a.href)};
+document.getElementById('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let data=JSON.parse(await f.text());if(!Array.isArray(data)||!data.every(x=>x.title&&validUrl(x.url)))throw Error();if(confirm('اطلاعات پشتیبان با کتابخانه فعلی ادغام شود؟')){let urls=new Set(items.map(x=>x.url));data.forEach(x=>{if(!urls.has(x.url))items.push({...x,id:id()})});save();alert('پشتیبان وارد شد.')}}catch{alert('فایل پشتیبان معتبر نیست.')}e.target.value=''};
+function findMedia(doc,base){let out=new Set();doc.querySelectorAll('video,source,a[href],iframe').forEach(el=>{let raw=el.currentSrc||el.src||el.href;if(!raw)return;try{let u=new URL(raw,base);if(!/^https?:$/.test(u.protocol))return;let path=u.pathname.toLowerCase();if(/\.(mp4|webm|ogv|m3u8|mpd|mov)(?:$)/i.test(path)||el.tagName==='VIDEO'||el.tagName==='SOURCE')out.add(u.href)}catch{}});return [...out]}
+document.getElementById('scanBtn').onclick=async()=>{let url=document.getElementById('scanUrl').value.trim(),status=document.getElementById('scanStatus'),res=document.getElementById('scanResults'),btn=document.getElementById('scanBtn');if(!validUrl(url)){status.textContent='آدرس معتبر وارد کن.';return}btn.disabled=true;status.textContent='در حال تلاش برای خواندن صفحه...';res.classList.add('hidden');try{let response=await fetch(url,{mode:'cors'});if(!response.ok)throw Error('HTTP '+response.status);let html=await response.text(),doc=new DOMParser().parseFromString(html,'text/html'),links=findMedia(doc,url);if(!links.length){status.textContent='صفحه خوانده شد، اما لینک ویدئویی قابل تشخیصی پیدا نشد.';return}status.textContent=`${links.length} لینک پیدا شد. موارد دلخواه را اضافه کن:`;res.classList.remove('hidden');res.innerHTML=links.map((u,i)=>`<div class="panel"><div class="note" dir="ltr" style="overflow-wrap:anywhere">${esc(u)}</div><button data-found="${i}" style="margin-top:8px">افزودن لینک</button></div>`).join('');res.querySelectorAll('[data-found]').forEach(b=>b.onclick=()=>{let u=links[Number(b.dataset.found)];items.push({id:id(),title:'ویدئوی '+(items.length+1),url:u,category:'سایر',group:'استخراج‌شده',poster:'',created:Date.now()});save();b.textContent='اضافه شد';b.disabled=true})}catch(err){status.textContent='استخراج خودکار ممکن نشد؛ احتمالاً سایت CORS یا ورود کاربری لازم دارد. می‌توانی لینک مستقیم را دستی وارد کنی. جزئیات: '+err.message}finally{btn.disabled=false}};
+if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();
+</script>
+</body></html>

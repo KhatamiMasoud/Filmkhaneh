@@ -1,0 +1,10 @@
+{
+  "name": "فیلم‌خانه فارسی",
+  "short_name": "فیلم‌خانه",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b0e16",
+  "theme_color": "#10131d"
+}
