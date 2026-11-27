@@ -1,14 +1,11 @@
-فیلم‌خانه فارسی نسخه ۲.۱
+Filmkhaneh Persian v2.3
 
-نصب و انتشار:
-۱) همه فایل‌های این پوشه را در ریشه مخزن GitHub Pages آپلود و فایل‌های قبلی را جایگزین کنید.
-۲) مطمئن شوید index.html و sw.js و manifest.webmanifest در کنار هم هستند.
-۳) پس از انتشار، صفحه را در Safari دوباره بارگذاری کنید.
+Changes:
+- Library list is the first screen.
+- Add movie/series form opens in a separate dialog from the bottom navigation.
+- Settings, cloud sync, backup import/export and M3U import are in a separate dialog.
+- Optional metadata lookup uses Wikipedia public API (no API key): title, thumbnail image and an approximate media type. Results may be missing or inaccurate; review before saving.
+- Keeps the existing Cloudflare Worker + Turso API connection.
 
-ورود گروهی لینک‌های VLC:
-۱) از VLC یا ابزار استخراج، فایل فهرست با پسوند M3U یا M3U8 تهیه کنید.
-۲) در فیلم‌خانه روی «ورود گروهی M3U» بزنید و فایل را انتخاب کنید.
-۳) برنامه آدرس‌های http/https را می‌خواند، نام را از EXTINF می‌گیرد و موارد تکراری را وارد نمی‌کند.
-۴) لینک‌ها روی همان مرورگر و دستگاه ذخیره می‌شوند. برای انتقال به دستگاه دیگر از «خروجی پشتیبان» استفاده کنید.
-
-توجه: لینک‌های منقضی، نیازمند ورود، DRM یا محدودشده ممکن است پخش نشوند.
+Deploy the contents of this folder to the root of the GitHub Pages repository.
+The worker/worker.js file is included for reference; the existing Worker API is compatible with the current fields.

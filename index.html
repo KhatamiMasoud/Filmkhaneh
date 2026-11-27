@@ -28,32 +28,14 @@ dialog{border:1px solid var(--line);border-radius:16px;background:#101522;color:
 video{width:100%;max-height:65vh;background:#000;border-radius:12px;margin:12px 0}
 footer{color:var(--muted);font-size:11px;text-align:center;padding:22px}
 .hidden{display:none!important}
+.bottomnav{position:fixed;z-index:20;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#0b0e16ee;border-top:1px solid var(--line);backdrop-filter:blur(12px)}.bottomnav button{min-width:150px}.lookuprow{display:flex;gap:8px;align-items:end}.lookuprow>div{flex:1;min-width:0}.metaPreview{display:flex;gap:12px;align-items:flex-start;margin-top:10px}.metaPreview img{width:82px;height:116px;object-fit:cover;border-radius:9px;background:#242a3b}.metaPreview .note{flex:1}main{padding-bottom:90px}
+@media(max-width:600px){.bottomnav button{flex:1;min-width:0}.metaPreview img{width:72px;height:104px}}
 @media(max-width:600px){header{padding:17px}.row{grid-template-columns:1fr}.formrow{display:block}.formrow button{width:100%;margin-top:9px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.poster{height:92px}.moviebody{padding:9px}}
 </style>
 </head>
 <body>
 <header><div><div class="brand">🎬 فیلم‌خانه <span>فارسی</span></div><div class="sub">کتابخانه شخصی لینک فیلم و سریال</div></div><div class="actions"><button class="secondary" id="exportBtn">خروجی پشتیبان</button><label class="filebtn" for="importFile">ورود پشتیبان</label><input id="importFile" class="hidden" type="file" accept="application/json"><label class="filebtn" for="m3uFile">ورود گروهی M3U</label><input id="m3uFile" class="hidden" type="file" accept=".m3u,.m3u8,audio/x-mpegurl,application/vnd.apple.mpegurl"></div></header>
 <main>
-<section class="panel">
-<h2>＋ افزودن فیلم یا لینک</h2>
-<div class="row">
-<div><label for="title">عنوان</label><input id="title" placeholder="مثلاً فیلم مورد علاقه من"></div>
-<div><label for="category">دسته‌بندی</label><select id="category"><option>فیلم</option><option>سریال</option><option>انیمیشن</option><option>مستند</option><option>سایر</option></select></div>
-</div>
-<div class="row">
-<div><label for="url">آدرس مستقیم ویدئو یا صفحه فیلم</label><input id="url" dir="ltr" placeholder="https://example.com/video.mp4"></div>
-<div><label for="group">مجموعه / فصل / توضیح (اختیاری)</label><input id="group" placeholder="مثلاً فصل ۱ - قسمت ۲"></div>
-</div>
-<div class="formrow"><div><label for="posterUrl">آدرس تصویر پوستر (اختیاری)</label><input id="posterUrl" dir="ltr" placeholder="https://example.com/poster.jpg"></div><button id="addBtn">افزودن به کتابخانه</button></div>
-<div class="status" id="addStatus"></div>
-</section>
-<section class="panel">
-<h2>⌕ پیدا کردن لینک‌ها از یک صفحه اینترنتی</h2>
-<label for="scanUrl">آدرس صفحه یا مسیر اینترنتی</label>
-<div class="formrow"><div><input id="scanUrl" dir="ltr" placeholder="https://example.com/movies"></div><button id="scanBtn">اسکن صفحه</button></div>
-<div class="note">برنامه تلاش می‌کند لینک‌های ویدئویی قابل مشاهده در صفحه را پیدا کند. اسکن فقط روی صفحات عمومی و قابل دسترس انجام می‌شود؛ محدودیت CORS، ورود کاربری، DRM و ضدربات ممکن است مانع استخراج شود. این ابزار قفل یا محدودیت دسترسی را دور نمی‌زند.</div>
-<div class="status" id="scanStatus"></div><div id="scanResults" class="hidden"></div>
-</section>
 <section class="toolbar">
 <div class="formrow"><div><label for="search">جست‌وجو در کتابخانه</label><input id="search" placeholder="نام فیلم، سریال یا فصل..."></div><div><label for="sort">مرتب‌سازی</label><select id="sort"><option value="new">جدیدترین</option><option value="az">نام (الفبا)</option><option value="cat">دسته‌بندی</option></select></div></div>
 <div class="pills" id="filters"><button class="pill active" data-cat="همه">همه</button><button class="pill" data-cat="فیلم">فیلم</button><button class="pill" data-cat="سریال">سریال</button><button class="pill" data-cat="انیمیشن">انیمیشن</button><button class="pill" data-cat="مستند">مستند</button><button class="pill" data-cat="سایر">سایر</button></div>
@@ -61,13 +43,42 @@ footer{color:var(--muted);font-size:11px;text-align:center;padding:22px}
 </section>
 <section id="library" class="grid"></section>
 </main>
-<footer>نسخه ۲.۱ · ورود گروهی M3U · پخش با VLC در آیفون · اطلاعات روی همین دستگاه ذخیره می‌شود.</footer>
+<footer>نسخه ۲.۳ · کتابخانه در ابتدای صفحه · جستجوی خودکار پوستر و نوع اثر · پایگاه داده آنلاین</footer>
 <dialog id="player"><h2 id="playerTitle">پخش ویدئو</h2><video id="video" controls playsinline></video><div class="note" id="playerInfo"></div><div class="actions"><button class="secondary" id="openExternal">باز کردن لینک در مرورگر</button><button id="openVlc">▶ پخش با VLC</button><button id="closePlayer">بستن پخش‌کننده</button></div></dialog>
 <dialog id="editor"><h2>ویرایش اطلاعات</h2><input id="editId" type="hidden"><label>عنوان</label><input id="editTitle"><div class="row"><div><label>دسته‌بندی</label><select id="editCategory"><option>فیلم</option><option>سریال</option><option>انیمیشن</option><option>مستند</option><option>سایر</option></select></div><div><label>مجموعه / فصل / توضیح</label><input id="editGroup"></div></div><label>لینک پخش</label><input id="editUrl" dir="ltr"><label>آدرس پوستر</label><input id="editPoster" dir="ltr"><div class="actions" style="margin-top:14px"><button id="saveEdit">ذخیره تغییرات</button><button class="secondary" id="cancelEdit">انصراف</button></div></dialog>
+<dialog id="addDialog">
+<h2>＋ افزودن فیلم یا سریال</h2>
+<label for="title">عنوان فیلم یا سریال</label><div class="lookuprow"><div><input id="title" placeholder="نام فارسی یا انگلیسی اثر"></div><button type="button" id="lookupMetaBtn" class="secondary">جستجوی خودکار اطلاعات</button></div>
+<div id="metaPreview" class="metaPreview hidden"><img id="metaImage" alt="پوستر پیشنهادی"><div class="note" id="metaDescription"></div></div><div class="status" id="metaStatus"></div>
+<div class="row"><div><label for="category">نوع</label><select id="category"><option>فیلم</option><option>سریال</option><option>انیمیشن</option><option>مستند</option><option>سایر</option></select></div><div><label for="group">مجموعه / فصل / توضیح (اختیاری)</label><input id="group" placeholder="مثلاً فصل ۱ - قسمت ۲"></div></div>
+<label for="url">آدرس مستقیم ویدئو یا صفحه فیلم</label><input id="url" dir="ltr" placeholder="https://example.com/video.mp4">
+<label for="posterUrl">آدرس پوستر (با جستجوی خودکار پر می‌شود)</label><input id="posterUrl" dir="ltr" placeholder="https://...">
+<div class="actions" style="margin-top:14px"><button id="addBtn">افزودن به کتابخانه</button><button class="secondary" id="closeAdd">انصراف</button></div><div class="status" id="addStatus"></div>
+<p class="note">اطلاعات عمومی از ویکی‌پدیا جست‌وجو می‌شود. ممکن است برای بعضی عنوان‌ها نتیجه یا پوستر پیدا نشود؛ در آن صورت می‌توانی دستی وارد کنی.</p>
+</dialog>
+<dialog id="settingsDialog">
+<h2>تنظیمات و همگام‌سازی</h2><section class="panel"><h2>☁️ پایگاه داده آنلاین</h2><div class="row"><div><label for="apiUrl">آدرس API فیلم‌خانه</label><input id="apiUrl" dir="ltr" value="https://filmkhaneh-api.clplayerclplayer.workers.dev"></div><div><label for="appPassword">رمز برنامه (APP_PASSWORD)</label><input id="appPassword" type="password" autocomplete="current-password" placeholder="رمز Cloudflare"></div></div><div class="actions" style="margin-top:12px"><button id="connectCloud">اتصال و دریافت کتابخانه</button><button class="secondary" id="disconnectCloud">قطع اتصال</button></div><div class="status" id="cloudStatus">هنوز به پایگاه داده آنلاین وصل نشده‌ای.</div><div class="note">رمز فقط در همین مرورگر ذخیره می‌شود. آن را با دیگران به اشتراک نگذار.</div></section>
+<section class="panel"><h2>ورود و خروجی اطلاعات</h2><div class="actions"><button class="secondary" id="exportBtn">خروجی پشتیبان JSON</button><label class="filebtn" for="importFile">ورود پشتیبان</label><input id="importFile" class="hidden" type="file" accept="application/json"><label class="filebtn" for="m3uFile">ورود گروهی M3U</label><input id="m3uFile" class="hidden" type="file" accept=".m3u,.m3u8,audio/x-mpegurl,application/vnd.apple.mpegurl"></div></section>
+<section class="panel"><h2>⌕ اسکن صفحه اینترنتی</h2><label for="scanUrl">آدرس صفحه</label><div class="formrow"><div><input id="scanUrl" dir="ltr" placeholder="https://example.com/movies"></div><button id="scanBtn">اسکن صفحه</button></div><div class="note">فقط صفحات عمومی و قابل دسترس؛ محدودیت CORS، ورود کاربری و DRM ممکن است مانع شود.</div><div class="status" id="scanStatus"></div><div id="scanResults" class="hidden"></div></section>
+<div class="actions"><button class="secondary" id="closeSettings">بستن</button></div>
+</dialog>
+<nav class="bottomnav"><button id="openAdd">＋ افزودن فیلم / سریال</button><button class="secondary" id="openSettings">⚙ تنظیمات و انتقال</button></nav>
 <script>
-const KEY='filmkhaneh-v1';let items=load(),activeCat='همه',lastPlayerUrl='';
+const KEY='filmkhaneh-v1', API_KEY='filmkhaneh-api-url', PASS_KEY='filmkhaneh-app-password';
+let items=load(),activeCat='همه',lastPlayerUrl='',cloudConnected=false;
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}}
-function save(){localStorage.setItem(KEY,JSON.stringify(items));render()}
+function saveLocal(){localStorage.setItem(KEY,JSON.stringify(items));render()}
+function apiBase(){return (document.getElementById('apiUrl').value.trim()||localStorage.getItem(API_KEY)||'').replace(/\/$/,'')}
+function appPassword(){return document.getElementById('appPassword').value||localStorage.getItem(PASS_KEY)||''}
+async function api(path,method='GET',body){const base=apiBase(),password=appPassword();if(!base||!password)throw Error('آدرس API و رمز برنامه را وارد کن.');const r=await fetch(base+path,{method,headers:{'Content-Type':'application/json','X-App-Password':password},body:body===undefined?undefined:JSON.stringify(body)});let data={};try{data=await r.json()}catch{}if(!r.ok)throw Error(data.error||('HTTP '+r.status));return data}
+async function save(){saveLocal();if(cloudConnected){try{await syncAllToCloud()}catch(e){setCloudStatus('ذخیره محلی انجام شد، اما همگام‌سازی آنلاین ناموفق بود: '+e.message,true)}}}
+function setCloudStatus(message,error=false){const el=document.getElementById('cloudStatus');if(el){el.textContent=message;el.style.color=error?'#ff8798':'#52d6a0'}}
+async function syncAllToCloud(){const data=await api('/api/films');const remote=data.films||[];const remoteUrls=new Set(remote.map(x=>x.url));const localUrls=new Set(items.map(x=>x.url));for(const x of items){if(!remoteUrls.has(x.url)){await api('/api/films','POST',x)}}const refreshed=await api('/api/films');items=(refreshed.films||[]).map(x=>({...x,created:Number(x.created)||Date.parse(x.created_at)||Date.now(),group:x.group||'',poster:x.poster||''}));saveLocal();}
+async function connectCloud(){try{localStorage.setItem(API_KEY,apiBase());localStorage.setItem(PASS_KEY,appPassword());setCloudStatus('در حال اتصال...');const h=await api('/api/health');const data=await api('/api/films');const remote=data.films||[];if(remote.length===0&&items.length){if(confirm(`پایگاه داده آنلاین خالی است. ${items.length} مورد محلی به آن منتقل شود؟`)){for(const x of items)await api('/api/films','POST',x)}}else if(remote.length&&items.length){const map=new Map(remote.map(x=>[x.url,x]));for(const x of items)if(!map.has(x.url))await api('/api/films','POST',x)}const fresh=await api('/api/films');items=(fresh.films||[]).map(x=>({...x,created:Number(x.created)||Date.parse(x.created_at)||Date.now(),group:x.group||'',poster:x.poster||''}));cloudConnected=true;saveLocal();setCloudStatus(`متصل شدی؛ ${items.length} مورد از پایگاه داده آنلاین دریافت شد.`)}catch(e){cloudConnected=false;setCloudStatus('اتصال ناموفق: '+e.message,true)}}
+document.getElementById('apiUrl').value=localStorage.getItem(API_KEY)||'https://filmkhaneh-api.clplayerclplayer.workers.dev';
+document.getElementById('appPassword').value=localStorage.getItem(PASS_KEY)||'';
+document.getElementById('connectCloud').onclick=connectCloud;
+document.getElementById('disconnectCloud').onclick=()=>{cloudConnected=false;localStorage.removeItem(PASS_KEY);document.getElementById('appPassword').value='';setCloudStatus('اتصال قطع شد. اطلاعات محلی حفظ شده است.')};
 function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function validUrl(s){try{let u=new URL(s);return ['http:','https:'].includes(u.protocol)}catch{return false}}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -78,22 +89,56 @@ function render(){
  document.getElementById('count').textContent=`${arr.length} مورد از ${items.length} مورد`;
  let box=document.getElementById('library');
  if(!arr.length){box.className='';box.innerHTML='<div class="empty">هنوز موردی پیدا نشد. از بخش بالا لینک فیلمت را اضافه کن.</div>';return}
- box.className='grid';box.innerHTML=arr.map(x=>`<article class="movie"><div class="poster" ${x.poster?`style="background-image:linear-gradient(#10152233,#10152288),url('${esc(x.poster)}');background-size:cover;background-position:center"`:''}>${x.poster?'':'▶'}</div><div class="moviebody"><h3>${esc(x.title)}</h3><div class="meta">${esc(x.category)}${x.group?' · '+esc(x.group):''}</div><div class="actions"><button data-play="${x.id}">▶ پخش</button><button class="secondary" data-vlc="${x.id}">▶ VLC</button><button class="secondary" data-edit="${x.id}">ویرایش</button><button class="danger" data-del="${x.id}">حذف</button></div></div></article>`).join('');
+ box.className='grid';box.innerHTML=arr.map(x=>`<article class="movie"><div class="poster">${x.poster?`<img src="${esc(x.poster)}" alt="پوستر ${esc(x.title)}" style="width:100%;height:100%;object-fit:cover" loading="lazy" onerror="this.remove()">`:'▶'}</div><div class="moviebody"><h3>${esc(x.title)}</h3><div class="meta">${esc(x.category)}${x.group?' · '+esc(x.group):''}</div><div class="actions"><button data-play="${x.id}">▶ پخش</button><button class="secondary" data-vlc="${x.id}">▶ VLC</button><button class="secondary" data-edit="${x.id}">ویرایش</button><button class="danger" data-del="${x.id}">حذف</button></div></div></article>`).join('');
 }
-document.getElementById('addBtn').onclick=()=>{let title=document.getElementById('title').value.trim(),url=document.getElementById('url').value.trim();if(!title||!validUrl(url)){document.getElementById('addStatus').textContent='عنوان و یک آدرس معتبر با http یا https وارد کن.';return}items.push({id:id(),title,url,category:document.getElementById('category').value,group:document.getElementById('group').value.trim(),poster:document.getElementById('posterUrl').value.trim(),created:Date.now()});save();['title','url','group','posterUrl'].forEach(k=>document.getElementById(k).value='');document.getElementById('addStatus').textContent='با موفقیت به کتابخانه اضافه شد.'};
-document.getElementById('library').onclick=e=>{let p=e.target.closest('[data-play]'),vl=e.target.closest('[data-vlc]'),ed=e.target.closest('[data-edit]'),del=e.target.closest('[data-del]');if(p){let x=items.find(a=>a.id===p.dataset.play);play(x)}if(vl){let x=items.find(a=>a.id===vl.dataset.vlc);openInVlc(x.url)}if(ed){let x=items.find(a=>a.id===ed.dataset.edit);['id','title','category','group','url','poster'].forEach(k=>document.getElementById('edit'+k[0].toUpperCase()+k.slice(1)).value=x[k]||'');document.getElementById('editor').showModal()}if(del){let x=items.find(a=>a.id===del.dataset.del);if(confirm(`«${x.title}» حذف شود؟`)){items=items.filter(a=>a.id!==x.id);save()}}};
+
+// Navigation: keep the library as the first screen; creation and settings open separately.
+document.getElementById('openAdd').onclick=()=>document.getElementById('addDialog').showModal();
+document.getElementById('closeAdd').onclick=()=>document.getElementById('addDialog').close();
+document.getElementById('openSettings').onclick=()=>document.getElementById('settingsDialog').showModal();
+document.getElementById('closeSettings').onclick=()=>document.getElementById('settingsDialog').close();
+async function lookupMovieMetadata(){
+ const q=document.getElementById('title').value.trim(),status=document.getElementById('metaStatus'),preview=document.getElementById('metaPreview');
+ if(!q){status.textContent='اول نام فیلم یا سریال را وارد کن.';return}
+ status.textContent='در حال جستجو در اینترنت...';preview.classList.add('hidden');
+ const langs=['fa','en'];
+ try{
+  let page=null, usedLang='';
+  for(const lang of langs){
+   const apiUrl=`https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=1&prop=pageimages%7Cextracts&piprop=thumbnail&pithumbsize=500&exintro=1&explaintext=1&format=json&origin=*`;
+   const response=await fetch(apiUrl);if(!response.ok)continue;const data=await response.json();const pages=data.query?.pages?Object.values(data.query.pages):[];if(pages.length){page=pages[0];usedLang=lang;break}
+  }
+  if(!page)throw Error('نتیجه‌ای پیدا نشد. عنوان انگلیسی را هم امتحان کن.');
+  const extract=page.extract||'';const combined=(page.title+' '+extract).toLowerCase();
+  let category='سایر';
+  if(/television series|tv series|web series|مجموعه تلویزیونی|سریال/.test(combined))category='سریال';
+  else if(/animated film|anime|animation|انیمیشن|پویانمایی/.test(combined))category='انیمیشن';
+  else if(/documentary|مستند/.test(combined))category='مستند';
+  else if(/film|movie|فیلم سینمایی/.test(combined))category='فیلم';
+  document.getElementById('title').value=page.title||q;
+  document.getElementById('category').value=category;
+  if(page.thumbnail?.source)document.getElementById('posterUrl').value=page.thumbnail.source;
+  if(page.thumbnail?.source){document.getElementById('metaImage').src=page.thumbnail.source;document.getElementById('metaImage').onerror=()=>preview.classList.add('hidden');}
+  document.getElementById('metaDescription').textContent=(extract.slice(0,550)||'توضیحی در منبع پیدا نشد.')+` · منبع: ویکی‌پدیای ${usedLang==='fa'?'فارسی':'انگلیسی'}`;
+  preview.classList.remove('hidden');status.textContent=page.thumbnail?.source?'اطلاعات و تصویر پیدا شد؛ قبل از ذخیره بررسی کن.':'عنوان و نوع اثر پیدا شد، اما تصویر در دسترس نبود.';
+ }catch(e){status.textContent='جستجوی خودکار ناموفق بود: '+e.message+'؛ می‌توانی اطلاعات را دستی وارد کنی.'}
+}
+document.getElementById('lookupMetaBtn').onclick=lookupMovieMetadata;
+document.getElementById('title').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lookupMovieMetadata()}});
+document.getElementById('addBtn').onclick=()=>{let title=document.getElementById('title').value.trim(),url=document.getElementById('url').value.trim();if(!title||!validUrl(url)){document.getElementById('addStatus').textContent='عنوان و یک آدرس معتبر با http یا https وارد کن.';return}items.push({id:id(),title,url,category:document.getElementById('category').value,group:document.getElementById('group').value.trim(),poster:document.getElementById('posterUrl').value.trim(),created:Date.now()});save();['title','url','group','posterUrl'].forEach(k=>document.getElementById(k).value='');document.getElementById('addStatus').textContent='با موفقیت به کتابخانه اضافه شد.';document.getElementById('addDialog').close()};
+document.getElementById('library').onclick=e=>{let p=e.target.closest('[data-play]'),vl=e.target.closest('[data-vlc]'),ed=e.target.closest('[data-edit]'),del=e.target.closest('[data-del]');if(p){let x=items.find(a=>a.id===p.dataset.play);play(x)}if(vl){let x=items.find(a=>a.id===vl.dataset.vlc);openInVlc(x.url)}if(ed){let x=items.find(a=>a.id===ed.dataset.edit);['id','title','category','group','url','poster'].forEach(k=>document.getElementById('edit'+k[0].toUpperCase()+k.slice(1)).value=x[k]||'');document.getElementById('editor').showModal()}if(del){let x=items.find(a=>a.id===del.dataset.del);if(confirm(`«${x.title}» حذف شود؟`)){items=items.filter(a=>a.id!==x.id);save();if(cloudConnected)api('/api/films/'+encodeURIComponent(x.id),'DELETE').catch(err=>setCloudStatus('حذف آنلاین ناموفق: '+err.message,true))}}};
 function play(x){lastPlayerUrl=x.url;document.getElementById('playerTitle').textContent=x.title;document.getElementById('playerInfo').textContent='اگر پخش آغاز نشد، ممکن است سایت از پخش مستقیم در مرورگر پشتیبانی نکند.';let v=document.getElementById('video');v.pause();v.removeAttribute('src');v.src=x.url;v.load();document.getElementById('player').showModal();v.play().catch(()=>{})}
 document.getElementById('closePlayer').onclick=()=>{document.getElementById('video').pause();document.getElementById('player').close()};
 document.getElementById('openExternal').onclick=()=>window.open(lastPlayerUrl,'_blank','noopener');
 function openInVlc(url){if(!validUrl(url)){alert('آدرس ویدئو معتبر نیست.');return}const vlcUrl='vlc-x-callback://x-callback-url/stream?url='+encodeURIComponent(url);window.location.href=vlcUrl}
 document.getElementById('openVlc').onclick=()=>openInVlc(lastPlayerUrl);
-document.getElementById('saveEdit').onclick=()=>{let x=items.find(a=>a.id===document.getElementById('editId').value),url=document.getElementById('editUrl').value.trim();if(!x||!validUrl(url)){alert('لینک معتبر وارد کن.');return}x.title=document.getElementById('editTitle').value.trim()||x.title;x.category=document.getElementById('editCategory').value;x.group=document.getElementById('editGroup').value.trim();x.url=url;x.poster=document.getElementById('editPoster').value.trim();save();document.getElementById('editor').close()};
+document.getElementById('saveEdit').onclick=()=>{let x=items.find(a=>a.id===document.getElementById('editId').value),url=document.getElementById('editUrl').value.trim();if(!x||!validUrl(url)){alert('لینک معتبر وارد کن.');return}x.title=document.getElementById('editTitle').value.trim()||x.title;x.category=document.getElementById('editCategory').value;x.group=document.getElementById('editGroup').value.trim();x.url=url;x.poster=document.getElementById('editPoster').value.trim();save();if(cloudConnected)api('/api/films/'+encodeURIComponent(x.id),'PUT',x).catch(err=>setCloudStatus('ویرایش آنلاین ناموفق: '+err.message,true));document.getElementById('editor').close()};
 document.getElementById('cancelEdit').onclick=()=>document.getElementById('editor').close();
 document.getElementById('search').oninput=render;document.getElementById('sort').onchange=render;
 document.getElementById('filters').onclick=e=>{let b=e.target.closest('[data-cat]');if(!b)return;activeCat=b.dataset.cat;document.querySelectorAll('.pill').forEach(x=>x.classList.toggle('active',x===b));render()};
 document.getElementById('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(items,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='filmkhaneh-backup.json';a.click();URL.revokeObjectURL(a.href)};
 document.getElementById('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let data=JSON.parse(await f.text());if(!Array.isArray(data)||!data.every(x=>x.title&&validUrl(x.url)))throw Error();if(confirm('اطلاعات پشتیبان با کتابخانه فعلی ادغام شود؟')){let urls=new Set(items.map(x=>x.url));data.forEach(x=>{if(!urls.has(x.url))items.push({...x,id:id()})});save();alert('پشتیبان وارد شد.')}}catch{alert('فایل پشتیبان معتبر نیست.')}e.target.value=''};
-document.getElementById('m3uFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const text=await f.text();const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/);let pendingTitle='';const parsed=[];for(const raw of lines){const line=raw.trim();if(!line||line.startsWith('#EXTM3U')||line.startsWith('#EXTVLCOPT')||line.startsWith('#EXTGRP'))continue;if(line.startsWith('#EXTINF:')){const comma=line.indexOf(',');pendingTitle=comma>=0?line.slice(comma+1).trim():'';continue}if(line.startsWith('#'))continue;if(validUrl(line)){let title=pendingTitle||decodeURIComponent(line.split('/').pop().split('?')[0]||'ویدئو');try{title=title.replace(/[_+]/g,' ').replace(/\.(mp4|mkv|m3u8|mpd|webm|mov|avi)$/i,'').trim()}catch{}parsed.push({title:title||'ویدئو',url:line})}pendingTitle=''}if(!parsed.length)throw Error('هیچ آدرس http یا https معتبری در فایل پیدا نشد.');if(!confirm(`${parsed.length} لینک پیدا شد. موارد تکراری نادیده گرفته می‌شوند. وارد کتابخانه شوند؟`))return;const urls=new Set(items.map(x=>x.url));let added=0;for(const x of parsed){if(urls.has(x.url))continue;urls.add(x.url);items.push({id:id(),title:x.title,category:'سایر',group:'واردشده از VLC',url:x.url,poster:'',created:Date.now()});added++}save();alert(`${added} لینک جدید وارد شد.\n${parsed.length-added} لینک تکراری بود و رد شد.`)}catch(err){alert('ورود فایل ناموفق بود: '+err.message)}finally{e.target.value=''}};
+document.getElementById('m3uFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const text=await f.text();const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/);let pendingTitle='';const parsed=[];for(const raw of lines){const line=raw.trim();if(!line||line.startsWith('#EXTM3U')||line.startsWith('#EXTVLCOPT')||line.startsWith('#EXTGRP'))continue;if(line.startsWith('#EXTINF:')){const comma=line.indexOf(',');pendingTitle=comma>=0?line.slice(comma+1).trim():'';continue}if(line.startsWith('#'))continue;if(validUrl(line)){let title=pendingTitle||decodeURIComponent(line.split('/').pop().split('?')[0]||'ویدئو');try{title=title.replace(/[_+]/g,' ').replace(/\.(mp4|mkv|m3u8|mpd|webm|mov|avi)$/i,'').trim()}catch{}parsed.push({title:title||'ویدئو',url:line})}pendingTitle=''}if(!parsed.length)throw Error('هیچ آدرس http یا https معتبری در فایل پیدا نشد.');if(!confirm(`${parsed.length} لینک پیدا شد. موارد تکراری نادیده گرفته می‌شوند. وارد کتابخانه شوند؟`))return;const urls=new Set(items.map(x=>x.url));let added=0;for(const x of parsed){if(urls.has(x.url))continue;urls.add(x.url);items.push({id:id(),title:x.title,category:'سایر',group:'واردشده از VLC',url:x.url,poster:'',created:Date.now()});added++}save();if(cloudConnected&&added){api('/api/import','POST',{films:items.filter(x=>x.group==='واردشده از VLC')}).then(r=>setCloudStatus(`${r.imported} لینک در پایگاه داده آنلاین وارد شد.`)).catch(err=>setCloudStatus('ورود آنلاین ناموفق: '+err.message,true))}alert(`${added} لینک جدید وارد شد.\n${parsed.length-added} لینک تکراری بود و رد شد.`)}catch(err){alert('ورود فایل ناموفق بود: '+err.message)}finally{e.target.value=''}};
 function findMedia(doc,base){let out=new Set();doc.querySelectorAll('video,source,a[href],iframe').forEach(el=>{let raw=el.currentSrc||el.src||el.href;if(!raw)return;try{let u=new URL(raw,base);if(!/^https?:$/.test(u.protocol))return;let path=u.pathname.toLowerCase();if(/\.(mp4|webm|ogv|m3u8|mpd|mov)(?:$)/i.test(path)||el.tagName==='VIDEO'||el.tagName==='SOURCE')out.add(u.href)}catch{}});return [...out]}
 document.getElementById('scanBtn').onclick=async()=>{let url=document.getElementById('scanUrl').value.trim(),status=document.getElementById('scanStatus'),res=document.getElementById('scanResults'),btn=document.getElementById('scanBtn');if(!validUrl(url)){status.textContent='آدرس معتبر وارد کن.';return}btn.disabled=true;status.textContent='در حال تلاش برای خواندن صفحه...';res.classList.add('hidden');try{let response=await fetch(url,{mode:'cors'});if(!response.ok)throw Error('HTTP '+response.status);let html=await response.text(),doc=new DOMParser().parseFromString(html,'text/html'),links=findMedia(doc,url);if(!links.length){status.textContent='صفحه خوانده شد، اما لینک ویدئویی قابل تشخیصی پیدا نشد.';return}status.textContent=`${links.length} لینک پیدا شد. موارد دلخواه را اضافه کن:`;res.classList.remove('hidden');res.innerHTML=links.map((u,i)=>`<div class="panel"><div class="note" dir="ltr" style="overflow-wrap:anywhere">${esc(u)}</div><button data-found="${i}" style="margin-top:8px">افزودن لینک</button></div>`).join('');res.querySelectorAll('[data-found]').forEach(b=>b.onclick=()=>{let u=links[Number(b.dataset.found)];items.push({id:id(),title:'ویدئوی '+(items.length+1),url:u,category:'سایر',group:'استخراج‌شده',poster:'',created:Date.now()});save();b.textContent='اضافه شد';b.disabled=true})}catch(err){status.textContent='استخراج خودکار ممکن نشد؛ احتمالاً سایت CORS یا ورود کاربری لازم دارد. می‌توانی لینک مستقیم را دستی وارد کنی. جزئیات: '+err.message}finally{btn.disabled=false}};
 if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
