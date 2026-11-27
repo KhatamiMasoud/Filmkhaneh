@@ -39,12 +39,12 @@ footer{color:var(--muted);font-size:11px;text-align:center;padding:22px}
 <section class="toolbar">
 <div class="formrow"><div><label for="search">جست‌وجو در کتابخانه</label><input id="search" placeholder="نام فیلم، سریال یا فصل..."></div><div><label for="sort">مرتب‌سازی</label><select id="sort"><option value="new">جدیدترین</option><option value="az">نام (الفبا)</option><option value="cat">دسته‌بندی</option></select></div></div>
 <div class="pills" id="filters"><button class="pill active" data-cat="همه">همه</button><button class="pill" data-cat="فیلم">فیلم</button><button class="pill" data-cat="سریال">سریال</button><button class="pill" data-cat="انیمیشن">انیمیشن</button><button class="pill" data-cat="مستند">مستند</button><button class="pill" data-cat="سایر">سایر</button></div>
-<div class="note" id="count"></div>
+<div class="note" id="count"></div><div class="actions" style="margin-top:12px"><button id="enrichLibraryBtn" class="secondary">✨ تکمیل خودکار اطلاعات فیلم‌های قبلی</button></div><div class="status" id="enrichStatus" aria-live="polite"></div>
 </section>
 <section id="library" class="grid"></section>
 </main>
-<footer>نسخه ۲.۳ · کتابخانه در ابتدای صفحه · جستجوی خودکار پوستر و نوع اثر · پایگاه داده آنلاین</footer>
-<dialog id="player"><h2 id="playerTitle">پخش ویدئو</h2><video id="video" controls playsinline></video><div class="note" id="playerInfo"></div><div class="actions"><button class="secondary" id="openExternal">باز کردن لینک در مرورگر</button><button id="openVlc">▶ پخش با VLC</button><button id="closePlayer">بستن پخش‌کننده</button></div></dialog>
+<footer>نسخه ۲.۵ · پخش داخلی سازگار با Safari برای MP4 و HLS · کتابخانه آنلاین</footer>
+<dialog id="player"><h2 id="playerTitle">پخش ویدئو</h2><video id="video" controls playsinline webkit-playsinline preload="metadata"></video><div class="note" id="playerInfo" aria-live="polite"></div><div class="actions"><button class="secondary" id="openExternal">باز کردن لینک در مرورگر</button><button id="openVlc">▶ پخش با VLC</button><button id="closePlayer">بستن پخش‌کننده</button></div></dialog>
 <dialog id="editor"><h2>ویرایش اطلاعات</h2><input id="editId" type="hidden"><label>عنوان</label><input id="editTitle"><div class="row"><div><label>دسته‌بندی</label><select id="editCategory"><option>فیلم</option><option>سریال</option><option>انیمیشن</option><option>مستند</option><option>سایر</option></select></div><div><label>مجموعه / فصل / توضیح</label><input id="editGroup"></div></div><label>لینک پخش</label><input id="editUrl" dir="ltr"><label>آدرس پوستر</label><input id="editPoster" dir="ltr"><div class="actions" style="margin-top:14px"><button id="saveEdit">ذخیره تغییرات</button><button class="secondary" id="cancelEdit">انصراف</button></div></dialog>
 <dialog id="addDialog">
 <h2>＋ افزودن فیلم یا سریال</h2>
@@ -73,8 +73,8 @@ function appPassword(){return document.getElementById('appPassword').value||loca
 async function api(path,method='GET',body){const base=apiBase(),password=appPassword();if(!base||!password)throw Error('آدرس API و رمز برنامه را وارد کن.');const r=await fetch(base+path,{method,headers:{'Content-Type':'application/json','X-App-Password':password},body:body===undefined?undefined:JSON.stringify(body)});let data={};try{data=await r.json()}catch{}if(!r.ok)throw Error(data.error||('HTTP '+r.status));return data}
 async function save(){saveLocal();if(cloudConnected){try{await syncAllToCloud()}catch(e){setCloudStatus('ذخیره محلی انجام شد، اما همگام‌سازی آنلاین ناموفق بود: '+e.message,true)}}}
 function setCloudStatus(message,error=false){const el=document.getElementById('cloudStatus');if(el){el.textContent=message;el.style.color=error?'#ff8798':'#52d6a0'}}
-async function syncAllToCloud(){const data=await api('/api/films');const remote=data.films||[];const remoteUrls=new Set(remote.map(x=>x.url));const localUrls=new Set(items.map(x=>x.url));for(const x of items){if(!remoteUrls.has(x.url)){await api('/api/films','POST',x)}}const refreshed=await api('/api/films');items=(refreshed.films||[]).map(x=>({...x,created:Number(x.created)||Date.parse(x.created_at)||Date.now(),group:x.group||'',poster:x.poster||''}));saveLocal();}
-async function connectCloud(){try{localStorage.setItem(API_KEY,apiBase());localStorage.setItem(PASS_KEY,appPassword());setCloudStatus('در حال اتصال...');const h=await api('/api/health');const data=await api('/api/films');const remote=data.films||[];if(remote.length===0&&items.length){if(confirm(`پایگاه داده آنلاین خالی است. ${items.length} مورد محلی به آن منتقل شود؟`)){for(const x of items)await api('/api/films','POST',x)}}else if(remote.length&&items.length){const map=new Map(remote.map(x=>[x.url,x]));for(const x of items)if(!map.has(x.url))await api('/api/films','POST',x)}const fresh=await api('/api/films');items=(fresh.films||[]).map(x=>({...x,created:Number(x.created)||Date.parse(x.created_at)||Date.now(),group:x.group||'',poster:x.poster||''}));cloudConnected=true;saveLocal();setCloudStatus(`متصل شدی؛ ${items.length} مورد از پایگاه داده آنلاین دریافت شد.`)}catch(e){cloudConnected=false;setCloudStatus('اتصال ناموفق: '+e.message,true)}}
+async function syncAllToCloud(){const data=await api('/api/films');const remote=data.films||[];const remoteUrls=new Set(remote.map(x=>x.url));const localUrls=new Set(items.map(x=>x.url));for(const x of items){if(!remoteUrls.has(x.url)){await api('/api/films','POST',x)}}const refreshed=await api('/api/films');items=(refreshed.films||[]).map(x=>({...x,created:Number(x.created)||Date.parse(x.created_at)||Date.now(),group:x.group||'',poster:x.poster||'',description:x.description||'',year:x.year||''}));saveLocal();}
+async function connectCloud(){try{localStorage.setItem(API_KEY,apiBase());localStorage.setItem(PASS_KEY,appPassword());setCloudStatus('در حال اتصال...');const h=await api('/api/health');const data=await api('/api/films');const remote=data.films||[];if(remote.length===0&&items.length){if(confirm(`پایگاه داده آنلاین خالی است. ${items.length} مورد محلی به آن منتقل شود؟`)){for(const x of items)await api('/api/films','POST',x)}}else if(remote.length&&items.length){const map=new Map(remote.map(x=>[x.url,x]));for(const x of items)if(!map.has(x.url))await api('/api/films','POST',x)}const fresh=await api('/api/films');items=(fresh.films||[]).map(x=>({...x,created:Number(x.created)||Date.parse(x.created_at)||Date.now(),group:x.group||'',poster:x.poster||'',description:x.description||'',year:x.year||''}));cloudConnected=true;saveLocal();setCloudStatus(`متصل شدی؛ ${items.length} مورد از پایگاه داده آنلاین دریافت شد.`)}catch(e){cloudConnected=false;setCloudStatus('اتصال ناموفق: '+e.message,true)}}
 document.getElementById('apiUrl').value=localStorage.getItem(API_KEY)||'https://filmkhaneh-api.clplayerclplayer.workers.dev';
 document.getElementById('appPassword').value=localStorage.getItem(PASS_KEY)||'';
 document.getElementById('connectCloud').onclick=connectCloud;
@@ -89,7 +89,7 @@ function render(){
  document.getElementById('count').textContent=`${arr.length} مورد از ${items.length} مورد`;
  let box=document.getElementById('library');
  if(!arr.length){box.className='';box.innerHTML='<div class="empty">هنوز موردی پیدا نشد. از بخش بالا لینک فیلمت را اضافه کن.</div>';return}
- box.className='grid';box.innerHTML=arr.map(x=>`<article class="movie"><div class="poster">${x.poster?`<img src="${esc(x.poster)}" alt="پوستر ${esc(x.title)}" style="width:100%;height:100%;object-fit:cover" loading="lazy" onerror="this.remove()">`:'▶'}</div><div class="moviebody"><h3>${esc(x.title)}</h3><div class="meta">${esc(x.category)}${x.group?' · '+esc(x.group):''}</div><div class="actions"><button data-play="${x.id}">▶ پخش</button><button class="secondary" data-vlc="${x.id}">▶ VLC</button><button class="secondary" data-edit="${x.id}">ویرایش</button><button class="danger" data-del="${x.id}">حذف</button></div></div></article>`).join('');
+ box.className='grid';box.innerHTML=arr.map(x=>`<article class="movie"><div class="poster">${x.poster?`<img src="${esc(x.poster)}" alt="پوستر ${esc(x.title)}" style="width:100%;height:100%;object-fit:cover" loading="lazy" onerror="this.remove()">`:'▶'}</div><div class="moviebody"><h3>${esc(x.title)}</h3><div class="meta">${esc(x.category)}${x.year?' · '+esc(x.year):''}${x.group?' · '+esc(x.group):''}</div>${x.description?`<div class="note" style="margin-bottom:10px">${esc(x.description.slice(0,150))}</div>`:''}<div class="actions"><button data-play="${x.id}">▶ پخش</button><button class="secondary" data-vlc="${x.id}">▶ VLC</button><button class="secondary" data-edit="${x.id}">ویرایش</button><button class="danger" data-del="${x.id}">حذف</button></div></div></article>`).join('');
 }
 
 // Navigation: keep the library as the first screen; creation and settings open separately.
@@ -97,37 +97,98 @@ document.getElementById('openAdd').onclick=()=>document.getElementById('addDialo
 document.getElementById('closeAdd').onclick=()=>document.getElementById('addDialog').close();
 document.getElementById('openSettings').onclick=()=>document.getElementById('settingsDialog').showModal();
 document.getElementById('closeSettings').onclick=()=>document.getElementById('settingsDialog').close();
+async function fetchMovieMetadata(query){
+ const langs=['fa','en'];
+ for(const lang of langs){
+  const apiUrl=`https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=5&prop=pageimages%7Cextracts%7Ccategories%7Cinfo&piprop=thumbnail&pithumbsize=600&exintro=1&explaintext=1&cllimit=30&inprop=url&format=json&origin=*`;
+  const response=await fetch(apiUrl);if(!response.ok)continue;const data=await response.json();const pages=data.query?.pages?Object.values(data.query.pages):[];
+  if(!pages.length)continue;
+  const norm=v=>String(v||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const q=norm(query);
+  pages.sort((a,b)=>{const score=x=>{const t=norm(x.title);return t===q?100:t.includes(q)||q.includes(t)?70:0};return score(b)-score(a)});
+  const page=pages[0], extract=page.extract||'', cats=(page.categories||[]).map(c=>c.title).join(' '), combined=(page.title+' '+extract+' '+cats).toLowerCase();
+  let category='سایر';
+  if(/television series|tv series|web series|مجموعه تلویزیونی|سریال|رده:.*مجموعه تلویزیونی/.test(combined))category='سریال';
+  else if(/animated film|anime|animation|انیمیشن|پویانمایی|رده:.*انیمیشن/.test(combined))category='انیمیشن';
+  else if(/documentary|مستند/.test(combined))category='مستند';
+  else if(/film|movie|فیلم سینمایی|رده:.*فیلم/.test(combined))category='فیلم';
+  const yearMatch=extract.match(/\b(19\d{2}|20\d{2})\b/);
+  return {title:page.title||query,category,poster:page.thumbnail?.source||'',description:extract.slice(0,1200),year:yearMatch?yearMatch[1]:'',source:`ویکی‌پدیای ${lang==='fa'?'فارسی':'انگلیسی'}`,url:page.fullurl||''};
+ }
+ throw Error('نتیجه‌ای پیدا نشد');
+}
 async function lookupMovieMetadata(){
  const q=document.getElementById('title').value.trim(),status=document.getElementById('metaStatus'),preview=document.getElementById('metaPreview');
  if(!q){status.textContent='اول نام فیلم یا سریال را وارد کن.';return}
  status.textContent='در حال جستجو در اینترنت...';preview.classList.add('hidden');
- const langs=['fa','en'];
- try{
-  let page=null, usedLang='';
-  for(const lang of langs){
-   const apiUrl=`https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=1&prop=pageimages%7Cextracts&piprop=thumbnail&pithumbsize=500&exintro=1&explaintext=1&format=json&origin=*`;
-   const response=await fetch(apiUrl);if(!response.ok)continue;const data=await response.json();const pages=data.query?.pages?Object.values(data.query.pages):[];if(pages.length){page=pages[0];usedLang=lang;break}
-  }
-  if(!page)throw Error('نتیجه‌ای پیدا نشد. عنوان انگلیسی را هم امتحان کن.');
-  const extract=page.extract||'';const combined=(page.title+' '+extract).toLowerCase();
-  let category='سایر';
-  if(/television series|tv series|web series|مجموعه تلویزیونی|سریال/.test(combined))category='سریال';
-  else if(/animated film|anime|animation|انیمیشن|پویانمایی/.test(combined))category='انیمیشن';
-  else if(/documentary|مستند/.test(combined))category='مستند';
-  else if(/film|movie|فیلم سینمایی/.test(combined))category='فیلم';
-  document.getElementById('title').value=page.title||q;
-  document.getElementById('category').value=category;
-  if(page.thumbnail?.source)document.getElementById('posterUrl').value=page.thumbnail.source;
-  if(page.thumbnail?.source){document.getElementById('metaImage').src=page.thumbnail.source;document.getElementById('metaImage').onerror=()=>preview.classList.add('hidden');}
-  document.getElementById('metaDescription').textContent=(extract.slice(0,550)||'توضیحی در منبع پیدا نشد.')+` · منبع: ویکی‌پدیای ${usedLang==='fa'?'فارسی':'انگلیسی'}`;
-  preview.classList.remove('hidden');status.textContent=page.thumbnail?.source?'اطلاعات و تصویر پیدا شد؛ قبل از ذخیره بررسی کن.':'عنوان و نوع اثر پیدا شد، اما تصویر در دسترس نبود.';
- }catch(e){status.textContent='جستجوی خودکار ناموفق بود: '+e.message+'؛ می‌توانی اطلاعات را دستی وارد کنی.'}
+ try{const m=await fetchMovieMetadata(q);document.getElementById('title').value=m.title;document.getElementById('category').value=m.category;if(m.poster)document.getElementById('posterUrl').value=m.poster;if(m.poster){document.getElementById('metaImage').src=m.poster;document.getElementById('metaImage').onerror=()=>preview.classList.add('hidden')};document.getElementById('metaDescription').textContent=(m.description||'توضیحی پیدا نشد.')+` · منبع: ${m.source}`;preview.classList.remove('hidden');status.textContent=m.poster?'اطلاعات و پوستر پیدا شد.':'اطلاعات پیدا شد، اما پوستر موجود نبود.'}
+ catch(e){status.textContent='جستجوی خودکار ناموفق بود: '+e.message}
 }
+async function enrichExistingLibrary(){
+ const btn=document.getElementById('enrichLibraryBtn'),status=document.getElementById('enrichStatus');
+ if(!items.length){status.textContent='کتابخانه خالی است.';return}
+ const candidates=items.filter(x=>!x.poster||!x.description||!x.year||!x.category||x.category==='سایر');
+ if(!candidates.length){status.textContent='اطلاعات همه موارد از قبل تکمیل شده است.';return}
+ if(!confirm(`اطلاعات ${candidates.length} مورد ناقص از ${items.length} مورد بررسی شود؟ اطلاعات دستی موجود حفظ می‌شود.`))return;
+ btn.disabled=true;let done=0,found=0,failed=0;
+ try{
+  for(const item of candidates){
+   status.textContent=`در حال بررسی ${done+1} از ${candidates.length}: ${item.title}`;
+   try{
+    const m=await fetchMovieMetadata(item.title);
+    if((!item.poster)&&m.poster)item.poster=m.poster;
+    if((!item.category||item.category==='سایر')&&m.category!=='سایر')item.category=m.category;
+    if(!item.description&&m.description)item.description=m.description;
+    if(!item.year&&m.year)item.year=m.year;
+    if(m.title&&item.title.length<3)item.title=m.title;
+    item.metadataSource=m.source;item.metadataCheckedAt=Date.now();found++;
+    if(cloudConnected)await api('/api/films/'+encodeURIComponent(item.id),'PUT',item);
+   }catch(err){failed++;item.metadataError=err.message}
+   done++;saveLocal();
+   await new Promise(r=>setTimeout(r,350));
+  }
+  status.textContent=`بررسی تمام شد: ${done} مورد بررسی شد؛ ${found} مورد اطلاعات گرفت؛ ${failed} مورد نتیجه نداشت.`;
+  if(cloudConnected)setCloudStatus('اطلاعات تکمیل‌شده نیز در پایگاه داده آنلاین ذخیره شد.');
+ }finally{btn.disabled=false;render()}
+}
+document.getElementById('enrichLibraryBtn').onclick=enrichExistingLibrary;
 document.getElementById('lookupMetaBtn').onclick=lookupMovieMetadata;
 document.getElementById('title').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lookupMovieMetadata()}});
-document.getElementById('addBtn').onclick=()=>{let title=document.getElementById('title').value.trim(),url=document.getElementById('url').value.trim();if(!title||!validUrl(url)){document.getElementById('addStatus').textContent='عنوان و یک آدرس معتبر با http یا https وارد کن.';return}items.push({id:id(),title,url,category:document.getElementById('category').value,group:document.getElementById('group').value.trim(),poster:document.getElementById('posterUrl').value.trim(),created:Date.now()});save();['title','url','group','posterUrl'].forEach(k=>document.getElementById(k).value='');document.getElementById('addStatus').textContent='با موفقیت به کتابخانه اضافه شد.';document.getElementById('addDialog').close()};
+document.getElementById('addBtn').onclick=()=>{let title=document.getElementById('title').value.trim(),url=document.getElementById('url').value.trim();if(!title||!validUrl(url)){document.getElementById('addStatus').textContent='عنوان و یک آدرس معتبر با http یا https وارد کن.';return}items.push({id:id(),title,url,category:document.getElementById('category').value,group:document.getElementById('group').value.trim(),poster:document.getElementById('posterUrl').value.trim(),description:document.getElementById('metaDescription').textContent||'',year:'',created:Date.now()});save();['title','url','group','posterUrl'].forEach(k=>document.getElementById(k).value='');document.getElementById('addStatus').textContent='با موفقیت به کتابخانه اضافه شد.';document.getElementById('addDialog').close()};
 document.getElementById('library').onclick=e=>{let p=e.target.closest('[data-play]'),vl=e.target.closest('[data-vlc]'),ed=e.target.closest('[data-edit]'),del=e.target.closest('[data-del]');if(p){let x=items.find(a=>a.id===p.dataset.play);play(x)}if(vl){let x=items.find(a=>a.id===vl.dataset.vlc);openInVlc(x.url)}if(ed){let x=items.find(a=>a.id===ed.dataset.edit);['id','title','category','group','url','poster'].forEach(k=>document.getElementById('edit'+k[0].toUpperCase()+k.slice(1)).value=x[k]||'');document.getElementById('editor').showModal()}if(del){let x=items.find(a=>a.id===del.dataset.del);if(confirm(`«${x.title}» حذف شود؟`)){items=items.filter(a=>a.id!==x.id);save();if(cloudConnected)api('/api/films/'+encodeURIComponent(x.id),'DELETE').catch(err=>setCloudStatus('حذف آنلاین ناموفق: '+err.message,true))}}};
-function play(x){lastPlayerUrl=x.url;document.getElementById('playerTitle').textContent=x.title;document.getElementById('playerInfo').textContent='اگر پخش آغاز نشد، ممکن است سایت از پخش مستقیم در مرورگر پشتیبانی نکند.';let v=document.getElementById('video');v.pause();v.removeAttribute('src');v.src=x.url;v.load();document.getElementById('player').showModal();v.play().catch(()=>{})}
+function mediaKind(raw){
+ try{
+  const path=new URL(raw,location.href).pathname.toLowerCase();
+  const ext=(path.match(/\.([a-z0-9]+)$/)||[])[1]||'';
+  const map={mp4:'video/mp4',m4v:'video/mp4',m3u8:'application/vnd.apple.mpegurl',mov:'video/quicktime',webm:'video/webm',ogv:'video/ogg',mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',mpd:'application/dash+xml',mkv:'video/x-matroska',avi:'video/x-msvideo'};
+  return {ext,type:map[ext]||''};
+ }catch{return {ext:'',type:''}}
+}
+function play(x){
+ lastPlayerUrl=x.url;
+ document.getElementById('playerTitle').textContent=x.title;
+ const info=document.getElementById('playerInfo');
+ const v=document.getElementById('video');
+ const kind=mediaKind(x.url);
+ v.pause();v.removeAttribute('src');v.querySelectorAll('source').forEach(n=>n.remove());
+ v.onerror=()=>{info.textContent='مرورگر نتوانست این ویدئو را پخش کند. ممکن است فرمت/کُدک پشتیبانی نشود، سرور Range یا دسترسی لازم را ندهد، یا لینک منقضی شده باشد. برای این لینک VLC را امتحان کن.'};
+ const safariHls=kind.ext==='m3u8' && !!v.canPlayType('application/vnd.apple.mpegurl');
+ const knownUnsupported=['mkv','avi','mpd'];
+ if(knownUnsupported.includes(kind.ext)){
+  info.textContent=kind.ext==='mkv'?'این فایل MKV است؛ Safari پخش داخلی MKV را به‌صورت قابل اتکا پشتیبانی نمی‌کند. برای پخش از VLC استفاده کن یا لینک MP4/HLS سازگار تهیه کن.':'این قالب در پخش‌کننده داخلی Safari پشتیبانی قابل اتکایی ندارد. VLC یا نسخه MP4/HLS را امتحان کن.';
+  document.getElementById('player').showModal();
+  return;
+ }
+ if(kind.ext==='m3u8' && !safariHls){
+  info.textContent='این لینک HLS است، اما این مرورگر پخش HLS بومی را اعلام نکرده است. VLC را امتحان کن.';
+  document.getElementById('player').showModal();
+  return;
+ }
+ info.textContent=kind.ext==='m3u8'?'پخش داخلی HLS با پخش‌کننده بومی Safari. اگر شروع نشد، سرور ممکن است دسترسی یا MIME مناسب ارائه نکند.':'در حال تلاش برای پخش داخلی. پشتیبانی نهایی به فرمت و کُدک و پاسخ سرور بستگی دارد.';
+ if(kind.type){const source=document.createElement('source');source.src=x.url;source.type=kind.type;v.appendChild(source)}else{v.src=x.url}
+ document.getElementById('player').showModal();v.load();
+ const attempt=v.play();if(attempt&&typeof attempt.catch==='function')attempt.catch(()=>{info.textContent+=' برای شروع پخش، دکمه Play داخل ویدئو را لمس/کلیک کن؛ در صورت خطا VLC را امتحان کن.'});
+}
 document.getElementById('closePlayer').onclick=()=>{document.getElementById('video').pause();document.getElementById('player').close()};
 document.getElementById('openExternal').onclick=()=>window.open(lastPlayerUrl,'_blank','noopener');
 function openInVlc(url){if(!validUrl(url)){alert('آدرس ویدئو معتبر نیست.');return}const vlcUrl='vlc-x-callback://x-callback-url/stream?url='+encodeURIComponent(url);window.location.href=vlcUrl}

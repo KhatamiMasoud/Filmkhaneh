@@ -1,11 +1,37 @@
-Filmkhaneh Persian v2.3
+فیلم‌خانه فارسی - نسخه ۲.۴ تکمیل خودکار اطلاعات
 
-Changes:
-- Library list is the first screen.
-- Add movie/series form opens in a separate dialog from the bottom navigation.
-- Settings, cloud sync, backup import/export and M3U import are in a separate dialog.
-- Optional metadata lookup uses Wikipedia public API (no API key): title, thumbnail image and an approximate media type. Results may be missing or inaccurate; review before saving.
-- Keeps the existing Cloudflare Worker + Turso API connection.
+محتویات:
+- index.html: سایت فیلم‌خانه با دکمه «تکمیل خودکار اطلاعات فیلم‌های قبلی»
+- sw.js و manifest.webmanifest: فایل‌های PWA
+- worker.js: کد جدید Cloudflare Worker برای ذخیره پوستر، توضیحات، سال و دسته‌بندی در Turso
 
-Deploy the contents of this folder to the root of the GitHub Pages repository.
-The worker/worker.js file is included for reference; the existing Worker API is compatible with the current fields.
+مراحل نصب:
+۱) ابتدا از مخزن GitHub خود پشتیبان بگیر.
+۲) فایل‌های index.html، sw.js و manifest.webmanifest را در ریشه مخزن GitHub جایگزین کن و Commit changes بزن.
+۳) در Cloudflare Workers، وارد filmkhaneh-api > Edit code شو و محتوای worker.js داخل این بسته را جایگزین کد فعلی کن؛ سپس Deploy بزن.
+۴) سه Secret فعلی را نگه دار: TURSO_DATABASE_URL، TURSO_AUTH_TOKEN و APP_PASSWORD. هیچ‌کدام را در GitHub قرار نده.
+۵) سایت را با بارگذاری اجباری تازه کن، به API وصل شو و از دکمه «تکمیل خودکار اطلاعات فیلم‌های قبلی» استفاده کن.
+
+نحوه عملکرد:
+- فقط رکوردهایی بررسی می‌شوند که پوستر، توضیحات، سال یا دسته‌بندی کامل ندارند (دسته‌بندی «سایر» نیز ناقص در نظر گرفته می‌شود).
+- اطلاعات دستی موجود حفظ می‌شود؛ پوستر و توضیحات موجود بازنویسی نمی‌شوند.
+- منبع جست‌وجو Wikipedia فارسی و انگلیسی است و به API Key نیاز ندارد.
+- اطلاعات پیدا شده شامل پوستر در صورت وجود، دسته‌بندی تقریبی، خلاصه معرفی و سال در صورت یافتن در متن است.
+- تشخیص نوع و استخراج سال heuristic است و ممکن است برای برخی آثار دقیق نباشد؛ نتیجه‌ها را بازبینی کن.
+- اگر اتصال آنلاین فعال باشد، اطلاعات تکمیل‌شده از طریق API به Turso نیز ذخیره می‌شود. در حالت آفلاین فقط در مرورگر ذخیره می‌شود.
+- برای محدودکردن درخواست‌ها، بین جست‌وجوی هر عنوان کمی مکث وجود دارد.
+
+محدودیت:
+- ممکن است برخی آثار در Wikipedia صفحه یا پوستر نداشته باشند یا جست‌وجو عنوان مشابه اشتباهی را برگرداند.
+- این نسخه لینک‌های ویدئو را تغییر نمی‌دهد و هیچ فایلی را دانلود نمی‌کند.
+
+
+به‌روزرسانی نسخه ۲.۵ – سازگاری پخش با Safari
+- پخش داخلی برای MP4 و HLS (.m3u8) در صورت پشتیبانی کُدک و MIME سرور
+- تشخیص MKV، AVI و MPEG-DASH و نمایش پیام مناسب به‌جای پخش‌کننده خالی
+- حفظ گزینه VLC برای فرمت‌های ناسازگار
+- نسخه کش Service Worker تغییر کرده تا Safari فایل‌های تازه را دریافت کند
+
+محدودیت مهم: Safari به‌صورت بومی MKV را پشتیبانی نمی‌کند؛ این نسخه MKV را به MP4 تبدیل نمی‌کند. برای پخش داخلی MKV باید فایل/استریم سمت منبع به MP4 با کُدک H.264/AAC یا HLS سازگار تبدیل/ارائه شود. حتی MP4 نیز اگر کُدک ناسازگار باشد، لینک منقضی شده باشد، سرور درخواست‌های Range را پشتیبانی نکند یا دسترسی لازم را مسدود کند، ممکن است پخش نشود.
+
+نصب: فقط فایل‌های سایت را در مخزن GitHub جایگزین کن؛ Worker و سه Secret آن نیازی به تغییر ندارند. سپس سایت را در Safari دوباره بارگذاری کن. اگر نسخه قدیمی باقی ماند، تب را ببند و دوباره باز کن یا سایت را از صفحه اصلی دوباره اجرا کن تا Service Worker جدید فعال شود.
