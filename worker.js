@@ -1,63 +1,53 @@
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, X-App-Password",
-};
-function reply(data, status = 200) {
-  return new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json; charset=utf-8" } });
-}
-function arg(v) { return v === null || v === undefined ? { type: "null" } : typeof v === "number" ? { type: "integer", value: String(v) } : { type: "text", value: String(v) }; }
-function val(v) { if (!v) return null; if (v.type === "null") return null; if (v.type === "integer" || v.type === "float") return Number(v.value); return v.value ?? null; }
-async function db(env, sql, values = []) {
-  const base = env.TURSO_DATABASE_URL.replace(/\/$/, "");
-  const r = await fetch(base + "/v2/pipeline", { method: "POST", headers: { Authorization: `Bearer ${env.TURSO_AUTH_TOKEN}`, "Content-Type": "application/json" }, body: JSON.stringify({ requests: [{ type: "execute", stmt: { sql, args: values.map(arg) } }, { type: "close" }] }) });
-  const data = await r.json(); if (!r.ok) throw Error("Turso HTTP " + r.status);
-  const first = data.results?.[0]; if (!first || first.type === "error") throw Error(first?.error?.message || "Turso query failed");
-  return first.response?.result;
-}
-async function init(env) {
-  await db(env, `CREATE TABLE IF NOT EXISTS films (id TEXT PRIMARY KEY, title TEXT NOT NULL, url TEXT NOT NULL, category TEXT DEFAULT 'سایر', created_at TEXT DEFAULT CURRENT_TIMESTAMP)`);
-  for (const col of ["poster TEXT", "description TEXT", "release_year TEXT", "group_name TEXT"]) {
-    try { await db(env, `ALTER TABLE films ADD COLUMN ${col}`); } catch (e) { if (!/duplicate column|already exists/i.test(e.message)) throw e; }
-  }
-}
-function rowsToFilms(rows = []) { return rows.map(r => ({ id: val(r[0]), title: val(r[1]), url: val(r[2]), category: val(r[3]) || "سایر", created_at: val(r[4]), poster: val(r[5]) || "", description: val(r[6]) || "", year: val(r[7]) || "", group: val(r[8]) || "" })); }
-async function upsert(env, f, isNew = false) {
-  const fields = [f.title, f.url, f.category || "سایر", f.poster || "", f.description || "", f.year || "", f.group || ""];
-  if (isNew) return db(env, "INSERT INTO films (id,title,url,category,poster,description,release_year,group_name) VALUES (?,?,?,?,?,?,?,?)", [f.id, ...fields]);
-  return db(env, "UPDATE films SET title=?,url=?,category=?,poster=?,description=?,release_year=?,group_name=? WHERE id=?", [...fields, f.id]);
-}
-export default {
- async fetch(request, env) {
-  if (request.method === "OPTIONS") return new Response(null, { headers: cors });
-  try {
-   if (!env.TURSO_DATABASE_URL || !env.TURSO_AUTH_TOKEN || !env.APP_PASSWORD) return reply({ error: "Server secrets are not configured" }, 500);
-   if (request.headers.get("X-App-Password") !== env.APP_PASSWORD) return reply({ error: "رمز دسترسی اشتباه است" }, 401);
-   await init(env);
-   const u = new URL(request.url), p = u.pathname;
-   if (p === "/api/health" && request.method === "GET") return reply({ ok: true, database: "connected" });
-   if (p === "/api/films" && request.method === "GET") {
-    const r = await db(env, "SELECT id,title,url,category,created_at,poster,description,release_year,group_name FROM films ORDER BY created_at DESC");
-    return reply({ films: rowsToFilms(r?.rows) });
-   }
-   if (p === "/api/films" && request.method === "POST") {
-    const f = await request.json(); if (!f.title || !f.url || !/^https?:\/\//i.test(f.url)) return reply({ error: "عنوان یا لینک معتبر نیست" }, 400);
-    const id = f.id || crypto.randomUUID(); await upsert(env, { ...f, id }, true); return reply({ ok: true, id }, 201);
-   }
-   if (p === "/api/import" && request.method === "POST") {
-    const body = await request.json(); const list = Array.isArray(body.films) ? body.films : [];
-    if (list.length > 1000) return reply({ error: "حداکثر ۱۰۰۰ مورد در هر بار" }, 400);
-    let imported = 0, skipped = 0;
-    for (const f of list) { if (!f.title || !/^https?:\/\//i.test(f.url || "")) { skipped++; continue; }
-      const exists = await db(env, "SELECT id FROM films WHERE url=? LIMIT 1", [f.url]); if (exists?.rows?.length) { skipped++; continue; }
-      await upsert(env, { ...f, id: f.id || crypto.randomUUID() }, true); imported++;
-    }
-    return reply({ ok: true, imported, skipped });
-   }
-   const m = p.match(/^\/api\/films\/([^/]+)$/);
-   if (m && request.method === "PUT") { const f = await request.json(); if (!f.title || !/^https?:\/\//i.test(f.url || "")) return reply({ error: "اطلاعات معتبر نیست" }, 400); await upsert(env, { ...f, id: decodeURIComponent(m[1]) }); return reply({ ok: true }); }
-   if (m && request.method === "DELETE") { await db(env, "DELETE FROM films WHERE id=?", [decodeURIComponent(m[1])]); return reply({ ok: true }); }
-   return reply({ error: "مسیر پیدا نشد" }, 404);
-  } catch (e) { console.error(e); return reply({ error: "خطای سرور یا پایگاه داده", detail: e.message }, 500); }
+const DEFAULT_ORIGIN = "https://khatamimasoud.github.io";
+const ITERATIONS = 310000;
+const encoder = new TextEncoder();
+function b64u(bytes){let s='';for(const b of bytes)s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function unb64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+function json(data,status=200,origin=DEFAULT_ORIGIN){return new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET,POST,PUT,DELETE,OPTIONS','Access-Control-Allow-Headers':'Content-Type,Authorization,X-Reset-Token','Vary':'Origin'}})}
+function arg(v){return v===null||v===undefined?{type:'null'}:typeof v==='number'?{type:'integer',value:String(v)}:{type:'text',value:String(v)}}
+function val(v){if(!v||v.type==='null')return null;if(v.type==='integer'||v.type==='float')return Number(v.value);return v.value??null}
+async function db(env,sql,values=[]){const base=env.TURSO_DATABASE_URL.replace(/\/$/,'');const r=await fetch(base+'/v2/pipeline',{method:'POST',headers:{Authorization:`Bearer ${env.TURSO_AUTH_TOKEN}`,'Content-Type':'application/json'},body:JSON.stringify({requests:[{type:'execute',stmt:{sql,args:values.map(arg)}},{type:'close'}]})});const d=await r.json();if(!r.ok)throw Error('Turso HTTP '+r.status);const x=d.results?.[0];if(!x||x.type==='error')throw Error(x?.error?.message||'Turso query failed');return x.response?.result}
+async function init(env){await db(env,`CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email TEXT NOT NULL UNIQUE,password_hash TEXT NOT NULL,salt TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP)`);await db(env,`CREATE TABLE IF NOT EXISTS films(id TEXT PRIMARY KEY,title TEXT NOT NULL,url TEXT NOT NULL,category TEXT DEFAULT 'سایر',created_at TEXT DEFAULT CURRENT_TIMESTAMP,poster TEXT,description TEXT,release_year TEXT,group_name TEXT,owner_id TEXT)`);try{await db(env,'ALTER TABLE films ADD COLUMN owner_id TEXT')}catch(e){if(!/duplicate column|already exists/i.test(e.message))throw e}await db(env,'CREATE INDEX IF NOT EXISTS idx_films_owner ON films(owner_id)')}
+async function derive(password,salt){const key=await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:unb64u(salt),iterations:ITERATIONS,hash:'SHA-256'},key,256);return b64u(new Uint8Array(bits))}
+async function hmac(secret,data){const k=await crypto.subtle.importKey('raw',encoder.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);return new Uint8Array(await crypto.subtle.sign('HMAC',k,encoder.encode(data)))}
+async function issueToken(env,user){const payload=b64u(encoder.encode(JSON.stringify({sub:user.id,email:user.email,exp:Date.now()+30*86400000})));const sig=b64u(await hmac(env.AUTH_SECRET,payload));return payload+'.'+sig}
+async function readToken(env,request){const h=request.headers.get('Authorization')||'';if(!h.startsWith('Bearer '))return null;const t=h.slice(7).split('.');if(t.length!==2)return null;const expected=await hmac(env.AUTH_SECRET,t[0]);const got=unb64u(t[1]);if(expected.length!==got.length||!expected.every((x,i)=>x===got[i]))return null;try{const p=JSON.parse(new TextDecoder().decode(unb64u(t[0])));if(!p.sub||p.exp<Date.now())return null;return {id:p.sub,email:p.email}}catch{return null}}
+function filmRows(rows=[]){return rows.map(r=>({id:val(r[0]),title:val(r[1]),url:val(r[2]),category:val(r[3])||'سایر',created_at:val(r[4]),poster:val(r[5])||'',description:val(r[6])||'',year:val(r[7])||'',group:val(r[8])||''}))}
+async function upsert(env,f,owner,isNew){const fields=[f.title,f.url,f.category||'سایر',f.poster||'',f.description||'',f.year||'',f.group||''];if(isNew)return db(env,'INSERT INTO films(id,title,url,category,poster,description,release_year,group_name,owner_id) VALUES(?,?,?,?,?,?,?,?,?)',[f.id,...fields,owner]);return db(env,'UPDATE films SET title=?,url=?,category=?,poster=?,description=?,release_year=?,group_name=? WHERE id=? AND owner_id=?',[...fields,f.id,owner])}
+function validEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)&&e.length<=254}
+export default {async fetch(request,env){const origin=request.headers.get('Origin')||DEFAULT_ORIGIN;const allowed=env.ALLOWED_ORIGIN||DEFAULT_ORIGIN;if(origin!==allowed&&origin!=='null')return json({error:'Origin مجاز نیست'},403,allowed);if(request.method==='OPTIONS')return new Response(null,{headers:{'Access-Control-Allow-Origin':allowed,'Access-Control-Allow-Methods':'GET,POST,PUT,DELETE,OPTIONS','Access-Control-Allow-Headers':'Content-Type,Authorization,X-Reset-Token','Vary':'Origin'}});try{if(!env.TURSO_DATABASE_URL||!env.TURSO_AUTH_TOKEN||!env.AUTH_SECRET)return json({error:'تنظیمات سرور کامل نیست'},500,allowed);await init(env);const u=new URL(request.url),p=u.pathname;
+if(p==='/api/health'&&request.method==='GET')return json({ok:true},200,allowed);
+if(p==='/api/setup/reset-legacy'&&request.method==='POST'){if(!env.DB_RESET_TOKEN||request.headers.get('X-Reset-Token')!==env.DB_RESET_TOKEN)return json({error:'مجوز پاک‌سازی معتبر نیست'},401,allowed);const r=await db(env,'DELETE FROM films');return json({ok:true,deleted:r?.affected_row_count??null},200,allowed)}
+if(p==='/api/auth/register'&&request.method==='POST'){const b=await request.json(),email=String(b.email||'').trim().toLowerCase(),password=String(b.password||'');if(!validEmail(email))return json({error:'ایمیل معتبر وارد کن.'},400,allowed);if(password.length<8||password.length>128)return json({error:'رمز عبور باید بین ۸ تا ۱۲۸ نویسه باشد.'},400,allowed);const exists=await db(env,'SELECT id FROM users WHERE email=? LIMIT 1',[email]);if(exists?.rows?.length)return json({error:'این ایمیل قبلاً ثبت‌نام کرده است؛ وارد شو.'},409,allowed);const id=crypto.randomUUID(),salt=b64u(crypto.getRandomValues(new Uint8Array(16))),hash=await derive(password,salt);await db(env,'INSERT INTO users(id,email,password_hash,salt) VALUES(?,?,?,?)',[id,email,hash,salt]);const user={id,email};return json({token:await issueToken(env,user),user},201,allowed)}
+if(p==='/api/auth/login'&&request.method==='POST'){const b=await request.json(),email=String(b.email||'').trim().toLowerCase(),password=String(b.password||'');const q=await db(env,'SELECT id,email,password_hash,salt FROM users WHERE email=? LIMIT 1',[email]);const row=q?.rows?.[0];if(!row)return json({error:'ایمیل یا رمز عبور اشتباه است.'},401,allowed);const salt=val(row[3]),hash=await derive(password,salt);if(hash!==val(row[2]))return json({error:'ایمیل یا رمز عبور اشتباه است.'},401,allowed);const user={id:val(row[0]),email:val(row[1])};return json({token:await issueToken(env,user),user},200,allowed)}
+
+const user=await readToken(env,request);if(!user)return json({error:'برای ادامه وارد حساب شو.'},401,allowed);
+// Server-side catalog reader: only the explicitly approved DonyayeSerial host.
+if(p==='/api/scan/donyayeserial'&&request.method==='POST'){
+ const b=await request.json(),target=String(b.url||'https://dls6.aparatchi-dlcenter.top/DonyayeSerial/10_thous.html');
+ let parsed;try{parsed=new URL(target)}catch{return json({error:'آدرس نامعتبر است.'},400,allowed)}
+ if(!['dls6.aparatchi-dlcenter.top','dls8.iran-gamecenter-host.com'].includes(parsed.hostname))return json({error:'اسکن فقط برای میزبان‌های شناخته‌شده دنیای سریال مجاز است.'},403,allowed);
+ if(!['http:','https:'].includes(parsed.protocol))return json({error:'فقط HTTP/HTTPS مجاز است.'},400,allowed);
+ const resp=await fetch(parsed.toString(),{headers:{'User-Agent':'Mozilla/5.0 (compatible; FilmkhanehCatalog/1.0)','Accept':'text/html,application/xhtml+xml'},redirect:'follow'});
+ if(!resp.ok)return json({error:`سرور مقصد پاسخ ${resp.status} داد.`},502,allowed);
+ const html=(await resp.text()).slice(0,5_000_000);
+ const base=new URL(resp.url);
+ const decode=s=>s.replace(/&amp;/g,'&').replace(/&#x([0-9a-f]+);/gi,(_,x)=>String.fromCodePoint(parseInt(x,16))).replace(/&#(\d+);/g,(_,x)=>String.fromCodePoint(+x)).replace(/&quot;/g,'"').replace(/&#39;/g,"'");
+ const anchors=[];for(const m of html.matchAll(/<a\b([^>]*?)href\s*=\s*["']([^"']+)["']([^>]*)>([\s\S]*?)<\/a>/gi)){
+  const href=decode(m[2].trim());let u;try{u=new URL(href,base)}catch{continue}
+  if(!['http:','https:'].includes(u.protocol))continue;
+  const title=decode(m[4].replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim());
+  const ext=(u.pathname.match(/\.([a-z0-9]{2,5})$/i)||[])[1]?.toLowerCase()||'';
+  if(['mkv','mp4','m3u8','avi','webm','mov','mpd'].includes(ext))anchors.push({title:title||decode(u.pathname.split('/').pop()),url:u.toString(),kind:'media',ext});
+  else if(title&&u.hostname===base.hostname&&!u.pathname.endsWith('#'))anchors.push({title,url:u.toString(),kind:'page'});
  }
-};
+ const uniq=[...new Map(anchors.map(x=>[x.url,x])).values()];
+ return json({ok:true,source:resp.url,count:uniq.length,items:uniq.slice(0,500),truncated:uniq.length>500},200,allowed)
+}
+
+if(p==='/api/me'&&request.method==='GET')return json({user},200,allowed);
+if(p==='/api/films'&&request.method==='GET'){const r=await db(env,'SELECT id,title,url,category,created_at,poster,description,release_year,group_name FROM films WHERE owner_id=? ORDER BY created_at DESC',[user.id]);return json({films:filmRows(r?.rows)},200,allowed)}
+if(p==='/api/films'&&request.method==='POST'){const f=await request.json();if(!f.title||!/^https?:\/\//i.test(f.url||''))return json({error:'عنوان یا لینک معتبر نیست.'},400,allowed);const id=f.id||crypto.randomUUID();await upsert(env,{...f,id},user.id,true);return json({ok:true,id},201,allowed)}
+if(p==='/api/import'&&request.method==='POST'){const b=await request.json(),list=Array.isArray(b.films)?b.films:[];if(list.length>1000)return json({error:'حداکثر ۱۰۰۰ مورد در هر بار'},400,allowed);let imported=0,skipped=0;for(const f of list){if(!f.title||!/^https?:\/\//i.test(f.url||'')){skipped++;continue}const ex=await db(env,'SELECT id FROM films WHERE owner_id=? AND url=? LIMIT 1',[user.id,f.url]);if(ex?.rows?.length){skipped++;continue}await upsert(env,{...f,id:f.id||crypto.randomUUID()},user.id,true);imported++}return json({ok:true,imported,skipped},200,allowed)}
+const m=p.match(/^\/api\/films\/([^/]+)$/);if(m&&request.method==='PUT'){const f=await request.json();if(!f.title||!/^https?:\/\//i.test(f.url||''))return json({error:'اطلاعات معتبر نیست.'},400,allowed);await upsert(env,{...f,id:decodeURIComponent(m[1])},user.id,false);return json({ok:true},200,allowed)}if(m&&request.method==='DELETE'){await db(env,'DELETE FROM films WHERE id=? AND owner_id=?',[decodeURIComponent(m[1]),user.id]);return json({ok:true},200,allowed)}return json({error:'مسیر پیدا نشد'},404,allowed)
+}catch(e){console.error(e);return json({error:'خطای سرور یا پایگاه داده',detail:e.message},500,env.ALLOWED_ORIGIN||DEFAULT_ORIGIN)}}};

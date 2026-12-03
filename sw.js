@@ -1,5 +1,5 @@
-const CACHE = 'filmkhaneh-shell-v6';
-const ASSETS = ['./', './index.html', './manifest.webmanifest'];
+const CACHE = 'filmkhaneh-shell-v9';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './manage.html'];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
