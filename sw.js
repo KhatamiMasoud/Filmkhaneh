@@ -1,4 +1,4 @@
-const CACHE = 'filmkhaneh-shell-v5';
+const CACHE = 'filmkhaneh-shell-v6';
 const ASSETS = ['./', './index.html', './manifest.webmanifest'];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -18,6 +18,22 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  // Always check the network first for navigation requests so deployed HTML updates promptly.
+  if (event.request.mode === 'navigate' || url.pathname.endsWith('/index.html')) {
+    event.respondWith((async () => {
+      try {
+        const fresh = await fetch(event.request, { cache: 'no-store' });
+        if (fresh && fresh.ok) {
+          const cache = await caches.open(CACHE);
+          cache.put(event.request, fresh.clone()).catch(() => {});
+        }
+        return fresh;
+      } catch (error) {
+        return (await caches.match(event.request)) || (await caches.match('./index.html'));
+      }
+    })());
+    return;
+  }
   event.respondWith((async () => {
     const cached = await caches.match(event.request);
     if (cached) return cached;
